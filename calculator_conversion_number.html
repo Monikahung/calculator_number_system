@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kalkulator Konversi Bilangan</title>
+    <link rel="stylesheet" href="style.css"/>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>KALKULATOR KONVERSI BILANGAN</h1>
+
+      <div class="form-group">
+        <label>Masukkan Bilangan</label>
+        <!-- Input bilangan yang tersimpan dengan id angka -->
+        <input type="text" id="angka" placeholder="Input Bilangan" />
+      </div>
+
+      <div class="form-group">
+        <label>Tipe Bilangan</label>
+        <!-- Penggunaan dropdown untuk memilih tipe bilangan asal -->
+        <select id="fromBase" title="Tipe Bilangan Asal">
+          <!-- Value 2 untuk bilangan biner -->
+          <option value="2">Biner</option>
+          <!-- Value 10 untuk bilangan desimal -->
+          <option value="10">Desimal</option>
+          <!-- Value 8 untuk bilangan oktal -->
+          <option value="8">Oktal</option>
+          <!-- Value 16 untuk bilangan hexadesimal -->
+          <option value="16">Hexadesimal</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Konversi Ke Bilangan</label>
+        <!-- Penggunaan dropdown untuk memilih tipe bilangan tujuan -->
+        <select id="toBase" title="Tipe Bilangan Tujuan">
+          <!-- Value 2 untuk bilangan biner -->
+          <option value="2">Biner</option>
+          <!-- Value 10 untuk bilangan desimal -->
+          <option value="10">Desimal</option>
+          <!-- Value 8 untuk bilangan oktal -->
+          <option value="8">Oktal</option>
+          <!-- Value 16 untuk bilangan hexadesimal -->
+          <option value="16">Hexadesimal</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Hasil</label>
+        <!-- Input untuk menampilkan hasil secara otomatis (tidak bisa ditulis oleh pengguna) -->
+        <input type="text" id="hasil" placeholder="Hasil Konversi" readonly />
+      </div>
+
+      <div class="form-group">
+        <label>Langkah Penyelesaian</label>
+        <div id="langkah"></div>
+      </div>
+
+      <div class="button-group">
+        <!-- Tombol Proses -->
+        <button onclick="proses()">Proses</button>
+        <!-- Tombol Reset -->
+        <button onclick="resetForm()">Reset</button>
+      </div>
+    </div>
+
+    <script>
+      function proses() {
+        let angka = document.getElementById("angka").value.trim().toUpperCase();
+        let fromBase = parseInt(document.getElementById("fromBase").value);
+        let toBase = parseInt(document.getElementById("toBase").value);
+
+        // Validasi Input (Cek apakah input kosong)
+        if (angka === "") {
+          alert("Masukkan angka terlebih dahulu!");
+          return;
+        }
+
+        // Validasi Input (Cek apakah karakter sesuai dengan basis asal)
+        let validChars = "0123456789ABCDEF".substring(0, fromBase) + ".";
+        for (let char of angka) {
+          if (!validChars.includes(char)) {
+            alert(`Karakter '${char}' tidak valid untuk basis ${fromBase}`);
+            return;
+          }
+        }
+
+        let langkah = "";
+        let hasil = "";
+
+        // Jika Basis Sama
+        if (fromBase === toBase) {
+          hasil = angka;
+          langkah = "Basis asal dan tujuan sama. Tidak ada perubahan.";
+        }
+
+        // Konversi Langsung (Biner, Oktal, Hexa) - Tanpa Lewat Desimal
+        else if ([2, 8, 16].includes(fromBase) && [2, 8, 16].includes(toBase)) {
+          let binerJembatan = "";
+          let namaAsal = fromBase === 8 ? "Oktal" : "Hexa";
+          let bitSize = fromBase === 8 ? 3 : 4;
+
+          if (fromBase !== 2) {
+            // Step A: (Oktal/Hexa) ke Biner
+            langkah += `--- Langkah 1: ${namaAsal} ke Biner (1 digit = ${bitSize} bit) ---\n`;
+
+            let partsInput = angka.split(".");
+            let intPartInput = partsInput[0];
+            let fracPartInput = partsInput[1] || "";
+
+            // Proses Bagian Bulat
+            langkah += "Bagian Bulat:\n";
+            let binerInt = intPartInput
+              .split("")
+              .map((d) => {
+                let b = parseInt(d, fromBase)
+                  .toString(2)
+                  .padStart(bitSize, "0");
+                langkah += `${d} = ${b}\n`;
+                return b;
+              })
+              .join("");
+            langkah += `Jadi, (${intPartInput})${toSub(fromBase)} = (${binerInt})${toSub(2)}\n`;
+
+            // Proses Bagian Pecahan
+            let binerFrac = "";
+            if (fracPartInput) {
+              langkah += "\nBagian Pecahan:\n";
+              binerFrac = fracPartInput
+                .split("")
+                .map((d) => {
+                  let b = parseInt(d, fromBase)
+                    .toString(2)
+                    .padStart(bitSize, "0");
+                  langkah += `${d} = ${b}\n`;
+                  return b;
+                })
+                .join("");
+              langkah += `Jadi, (0.${fracPartInput})${toSub(fromBase)} = (0.${binerFrac})${toSub(2)}\n`;
+
+              // Gabungan Langkah 1
+              langkah += `\nTotal Langkah 1: (${angka})${toSub(fromBase)} = (${binerInt}.${binerFrac})${toSub(2)}\n`;
+            }
+
+            binerJembatan = binerInt + (binerFrac ? "." + binerFrac : "");
+          } else {
+            binerJembatan = angka;
+          }
+
+          if (toBase === 2) {
+            hasil = binerJembatan;
+          } else {
+            // Step B: Biner ke (Oktal/Hexa)
+            let bitGroup = toBase === 8 ? 3 : 4;
+            langkah += `\n--- Langkah 2: Biner ke ${toBase === 8 ? "Oktal" : "Hexa"} (Kelompokkan ${bitGroup} bit) ---\n`;
+
+            let parts = binerJembatan.split(".");
+            let intPart = parts[0];
+            let fracPart = parts[1] || "";
+
+            // Proses Bagian Bulat
+            langkah += "Bagian Bulat:\n";
+            while (intPart.length % bitGroup !== 0) intPart = "0" + intPart;
+            let intGroups = intPart.match(new RegExp(`.{1,${bitGroup}}`, "g"));
+            let resInt = intGroups
+              .map((g) => {
+                let d = parseInt(g, 2).toString(toBase).toUpperCase();
+                langkah += `${g} → ${d}\n`;
+                return d;
+              })
+              .join("");
+            langkah += `Jadi, (${intPart})${toSub(2)} = (${resInt})${toSub(toBase)}\n`;
+
+            // Proses Bagian Pecahan
+            let resFrac = "";
+            if (fracPart) {
+              langkah += "\nBagian Pecahan:\n";
+              while (fracPart.length % bitGroup !== 0) fracPart += "0";
+              let fracGroups = fracPart.match(
+                new RegExp(`.{1,${bitGroup}}`, "g"),
+              );
+              resFrac = fracGroups
+                .map((g) => {
+                  let d = parseInt(g, 2).toString(toBase).toUpperCase();
+                  langkah += `${g} → ${d}\n`;
+                  return d;
+                })
+                .join("");
+              langkah += `Jadi, (0.${fracPart})${toSub(2)} = (0.${resFrac})${toSub(toBase)}\n`;
+
+              // Gabungan Langkah 2
+              langkah += `\nTotal Langkah 2: (${binerJembatan})${toSub(2)} = (${resInt}.${resFrac})${toSub(toBase)}\n`;
+            }
+            hasil = resInt + (resFrac ? "." + resFrac : "");
+          }
+        }
+
+        // Konversi Melibatkan Desimal (Basis 10)
+        else {
+          if (fromBase === 10) {
+            let parts = angka.split(".");
+            let integer = parseInt(parts[0]) || 0;
+            let fraction = parts[1] ? parseFloat("0." + parts[1]) : 0;
+
+            // Desimal ke Basis Lain (Metode Pembagian Berulang)
+            let resInt = "0";
+            if (integer > 0) {
+              langkah += "--- Bagian Bulat (Pembagian Berulang) ---\n";
+              let sisaArray = [];
+              let temp = integer;
+              while (temp > 0) {
+                let sisa = temp % toBase;
+                let sisaStr = sisa.toString(16).toUpperCase();
+                langkah += `${temp} / ${toBase} = ${Math.floor(temp / toBase)} sisa ${sisaStr}\n`;
+                sisaArray.push(sisaStr);
+                temp = Math.floor(temp / toBase);
+              }
+              resInt = sisaArray.reverse().join("");
+              langkah += `Jadi, (${integer})${toSub(10)} = (${resInt})${toSub(toBase)}\n`;
+            }
+
+            // Desimal ke Basis Lain (Metode Perkalian Berulang)
+            let resFrac = "";
+            if (fraction > 0) {
+              if (langkah !== "") langkah += "\n";
+              langkah += "--- Bagian Pecahan (Perkalian Berulang) ---\n";
+              let count = 0;
+              let tempFrac = fraction;
+              while (tempFrac > 0 && count < 8) {
+                let kali = tempFrac * toBase;
+                let digit = Math.floor(kali);
+                let digitStr = digit.toString(16).toUpperCase();
+                langkah += `${tempFrac.toFixed(parts[1].length)} × ${toBase} = ${kali.toFixed(parts[1].length)} → ${digitStr}\n`;
+                resFrac += digitStr;
+                tempFrac = parseFloat((kali - digit).toFixed(10));
+                count++;
+              }
+              langkah += `Jadi, (0.${parts[1]})${toSub(10)} = (0.${resFrac})${toSub(toBase)}\n`;
+            }
+
+            // Gabungan Langkah Pembagian dan Perkalian Berulang
+            if (integer > 0 && fraction > 0) {
+              langkah += `\nTotal: (${integer})${toSub(10)} + (0.${parts[1]})${toSub(10)} = (${resInt}.${resFrac})${toSub(toBase)}\n`;
+            }
+            hasil = resInt + (resFrac ? "." + resFrac : "");
+          } else {
+            // Basis Lain ke Desimal (Metode Ekspansi/Pembobotan)
+            let parts = angka.split(".");
+            let intPart = parts[0];
+            let fracPart = parts[1] || "";
+            let total = 0;
+            let deretPenjumlahan = [];
+
+            langkah += "--- Metode Ekspansi (Pembobotan) ---\n";
+
+            // Proses Bagian Bulat
+            for (let i = 0; i < intPart.length; i++) {
+              let digit = parseInt(intPart[i], fromBase);
+              let pwr = intPart.length - 1 - i;
+              let nilai = digit * Math.pow(fromBase, pwr);
+              langkah += `(${digit} × ${fromBase}^${pwr}) = ${nilai}\n`;
+              deretPenjumlahan.push(nilai);
+              total += nilai;
+            }
+
+            // Proses Bagian Pecahan
+            for (let i = 0; i < fracPart.length; i++) {
+              let digit = parseInt(fracPart[i], fromBase);
+              let pwr = -(i + 1);
+              let nilai = digit * Math.pow(fromBase, pwr);
+              langkah += `(${digit} × ${fromBase}^${pwr}) = ${nilai}\n`;
+              deretPenjumlahan.push(nilai);
+              total += nilai;
+            }
+
+            // Membersihkan hasil desimal dari bug floating point
+            let hasilBersih = parseFloat(total.toFixed(10));
+
+            // Menampilkan Deret Penjumlahan
+            langkah += `\nJadi, (${angka})${toSub(fromBase)} = ${deretPenjumlahan.join(" + ")} = (${hasilBersih})${toSub(10)}\n`;
+
+            hasil = hasilBersih.toString();
+          }
+        }
+
+        // Pecah bagian bulat dan pecahan dari hasil akhir
+        let finalParts = hasil.split(".");
+        let finalInt = finalParts[0];
+        let finalFrac = finalParts[1] || "";
+
+        // Hapus 0 di depan bagian bulat (kecuali jika hasilnya 0)
+        finalInt = finalInt.replace(/^0+/, "");
+        if (finalInt === "") finalInt = "0";
+
+        // Hapus 0 di belakang bagian pecahan
+        if (finalFrac) {
+          finalFrac = finalFrac.replace(/0+$/, "");
+        }
+
+        // Gabungkan kembali
+        hasil = finalInt + (finalFrac ? "." + finalFrac : "");
+
+        document.getElementById("hasil").value = hasil;
+        document.getElementById("langkah").style.color = "#000";
+        document.getElementById("langkah").innerText = langkah.trim();
+      }
+
+      function resetForm() {
+        document.getElementById("angka").value = "";
+        document.getElementById("hasil").value = "";
+        document.getElementById("langkah").innerText =
+          "Langkah-langkah penyelesaian akan muncul di sini.";
+        document.getElementById("langkah").style.color = "#888";
+      }
+
+      function toSub(base) {
+        const subs = {
+          2: "₂",
+          8: "₈",
+          10: "₁₀",
+          16: "₁₆",
+        };
+        return subs[base] || base;
+      }
+
+      window.onload = function () {
+        resetForm();
+      };
+    </script>
+  </body>
+</html>
