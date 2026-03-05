@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kalkulator Operasi Berantai</title>
+    <link href="style.css" rel="stylesheet" />
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>KALKULATOR OPERASI BERANTAI</h1>
+
+      <div class="form-group">
+        <label>Pilih Basis Bilangan</label>
+        <!-- Penggunaan dropdown untuk memilih tipe bilangan -->
+        <select id="base" title="Tipe Bilangan">
+          <!-- Value 2 untuk bilangan biner -->
+          <option value="2">Biner</option>
+          <!-- Value 8 untuk bilangan oktal -->
+          <option value="8">Oktal</option>
+          <!-- Value 10 untuk bilangan desimal -->
+          <option value="10" selected>Desimal</option>
+          <!-- Value 16 untuk bilangan heksadesimal -->
+          <option value="16">Hexadesimal</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Masukkan Operasi</label>
+        <!-- Input untuk memasukkan operasi sistem bilangan -->
+        <input
+          type="text"
+          id="ekspresi"
+          placeholder="Contoh: 10 + A - 5 (untuk Hexa)"
+        />
+        <p class="hint">*Gunakan spasi antar angka dan operator (+ atau -)</p>
+      </div>
+
+      <div class="form-group">
+        <label>Hasil Akhir</label>
+        <!-- Input untuk menampilkan hasil secara otomatis (tidak bisa ditulis oleh pengguna) -->
+        <input type="text" id="hasil" placeholder="Hasil Konversi" readonly />
+      </div>
+
+      <div class="form-group">
+        <label>Detail Penyelesaian</label>
+        <div id="langkah"></div>
+      </div>
+
+      <div class="button-group">
+        <!-- Tombol untuk menghitung hasil -->
+        <button class="btn-hitung" onclick="hitungBerantai()">Hitung</button>
+        <!-- Tombol untuk mereset form -->
+        <button class="btn-reset" onclick="resetForm()">Reset</button>
+      </div>
+    </div>
+
+    <script>
+      function hitungBerantai() {
+        const base = parseInt(document.getElementById("base").value);
+        let ekspresi = document
+          .getElementById("ekspresi")
+          .value.trim()
+          .toUpperCase();
+
+        if (!ekspresi) {
+          alert("Masukkan operasi terlebih dahulu!");
+          return;
+        }
+
+        // Auto-spacing operator
+        ekspresi = ekspresi.replace(/\+/g, " + ").replace(/-/g, " - ");
+        const tokens = ekspresi.split(/\s+/).filter((t) => t !== "");
+
+        // VALIDASI INPUT: Cek apakah angka sesuai dengan basisnya
+        const validChars = "0123456789ABCDEF".substring(0, base);
+        for (let token of tokens) {
+          if (token === "+" || token === "-") continue;
+          for (let char of token) {
+            if (!validChars.includes(char)) {
+              alert(`Karakter '${char}' tidak valid untuk basis ${base}!`);
+              return;
+            }
+          }
+        }
+
+        let hasilSekarang = tokens[0];
+        let detailLangkah = `--- Operasi Basis ${base} ---\n\n`;
+
+        try {
+          for (let i = 1; i < tokens.length; i += 2) {
+            let operator = tokens[i];
+            let angkaBerikutnya = tokens[i + 1];
+            if (!angkaBerikutnya) break;
+
+            let maxLen =
+              Math.max(hasilSekarang.length, angkaBerikutnya.length) + 2;
+
+            // Susun visual ke bawah
+            detailLangkah += hasilSekarang.padStart(maxLen) + "\n";
+            detailLangkah +=
+              angkaBerikutnya.padStart(maxLen) + " " + operator + "\n";
+            detailLangkah += "-".repeat(maxLen + 1) + "\n";
+
+            if (operator === "+") {
+              hasilSekarang = tambahLangsung(
+                hasilSekarang,
+                angkaBerikutnya,
+                base,
+              );
+            } else {
+              hasilSekarang = kurangLangsung(
+                hasilSekarang,
+                angkaBerikutnya,
+                base,
+              );
+            }
+            detailLangkah += hasilSekarang.padStart(maxLen) + "\n\n";
+          }
+
+          // Kesimpulan cukup dengan angka basis saja
+          let kesimpulan = `Jadi, Hasil akhir: (${hasilSekarang})${toSub(base)}`;
+
+          document.getElementById("hasil").value = hasilSekarang;
+
+          let elementLangkah = document.getElementById("langkah");
+          elementLangkah.innerText = detailLangkah + kesimpulan;
+          elementLangkah.style.color = "#000";
+          elementLangkah.style.whiteSpace = "pre"; // Menjaga format baris baru
+        } catch (err) {
+          alert("Error: " + err);
+        }
+      }
+
+      // Fungsi untuk membuat angka kecil di bawah (Subscript)
+      function toSub(base) {
+        const subs = { 2: "₂", 8: "₈", 10: "₁₀", 16: "₁₆" };
+        return subs[base] || base;
+      }
+
+      function tambahLangsung(s1, s2, base) {
+        let res = "",
+          carry = 0,
+          i = s1.length - 1,
+          j = s2.length - 1;
+        const chars = "0123456789ABCDEF";
+        while (i >= 0 || j >= 0 || carry > 0) {
+          let v1 = i >= 0 ? chars.indexOf(s1[i]) : 0;
+          let v2 = j >= 0 ? chars.indexOf(s2[j]) : 0;
+          let sum = v1 + v2 + carry;
+          carry = Math.floor(sum / base);
+          res = chars[sum % base] + res;
+          i--;
+          j--;
+        }
+        return res;
+      }
+
+      function kurangLangsung(s1, s2, base) {
+        let res = "",
+          borrow = 0,
+          i = s1.length - 1,
+          j = s2.length - 1;
+        const chars = "0123456789ABCDEF";
+        while (i >= 0) {
+          let v1 = chars.indexOf(s1[i]) - borrow;
+          let v2 = j >= 0 ? chars.indexOf(s2[j]) : 0;
+          if (v1 < v2) {
+            v1 += base;
+            borrow = 1;
+          } else {
+            borrow = 0;
+          }
+          res = chars[v1 - v2] + res;
+          i--;
+          j--;
+        }
+        return res.replace(/^0+/, "") || "0";
+      }
+
+      function resetForm() {
+        document.getElementById("ekspresi").value = "";
+        document.getElementById("hasil").value = "";
+        document.getElementById("langkah").innerText =
+          "Langkah-langkah akan muncul di sini.";
+        document.getElementById("langkah").style.color = "#888";
+      }
+
+      window.onload = resetForm;
+    </script>
+  </body>
+</html>
